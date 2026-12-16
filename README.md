@@ -1,2 +1,36 @@
-# repopulse-showcase
-Offline Git activity reports: see which files change most and how activity shifts.
+# RepoPulse
+
+**See which parts of a Git repository change most.** RepoPulse turns local Git history into a single offline HTML report, with an activity chart, a filterable list of frequently changed files, a recent-commit summary, and a comparison that shows which files are gaining or losing activity.
+
+**[Open the live browser demo](https://repopulse-fictional-demo.vercel.app/)** to explore a report from a fictional Git project. For offline use, download [demo.html](demo.html) and open it in a browser. The offline demo includes the new **All / Rising / Cooling** controls and respects reduced-motion settings. Generating your own report requires no account, hosted service, or additional Python packages.
+
+## Quick start
+
+Install Python 3.10+ and Git. Run from this repository:
+
+    python repopulse.py /path/to/local/repo --output overview.html
+
+Then open **overview.html** in your browser. To see the actual file paths and short commit IDs in a report you will keep locally:
+
+    python repopulse.py /path/to/local/repo --include-paths --output local-overview.html
+
+Output files are never overwritten. Choose another output name or remove the old file yourself. Use `--commits` to change the default 60-commit window (up to 200), and `--top` to change the number of ranked files (up to 100).
+
+## Reproduce the demo
+
+    python make_demo.py demo-repo
+    python repopulse.py demo-repo --include-paths --output fresh-demo.html
+    python -m unittest discover -s tests -v
+
+## What the report measures
+
+- Each file counts once per analyzed commit. Rankings reflect change frequency, not code quality, complexity, or risk.
+- The report follows local HEAD and skips merge commits. Renames are counted as removal and addition, so a file can have more than one path over time.
+- The chart covers 28 days ending at the newest date in the sample. Files are ranked using the entire selected commit sample.
+- **Where activity shifted** compares equal groups of commits, not equal periods of time. With 12 commits it compares the first 6 returned from HEAD against the next 6. In an odd-sized sample it leaves out the final commit from this comparison only. Positive change means more commits touched a file in the recent group. The section shows up to `--top` nonzero changes ranked by absolute difference, with ties ordered by raw path.
+- The generator reads commit dates and changed paths, not source contents. It never fetches missing objects, sends telemetry, or changes the input repository. It does not include author names, commit messages, or remote URLs.
+- Paths and short commit IDs are hidden by default. Even the default report contains activity counts and dates, so review it before sharing.
+
+## Status
+
+0.3.0 preview. See [CHANGELOG.md](CHANGELOG.md) for what changed.

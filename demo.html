@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>RepoPulse · Local Git activity</title><style>
+:root{color-scheme:dark;--bg:#111513;--panel:#1c221f;--line:#38433c;--ink:#f4f8ee;--muted:#b8c8bc;--accent:#a5faa1;font:16px system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}main{width:min(1060px,calc(100% - 32px));margin:38px auto 72px}header{padding:16px 0 22px}h1{font-size:clamp(2.7rem,8vw,5.2rem);line-height:1;letter-spacing:-.07em;margin:12px 0}h2{margin-top:0;font-size:1.2rem}
+p{line-height:1.55}.label,.caption{font:600 .75rem ui-monospace,monospace;letter-spacing:.055em}.label{color:var(--accent)}.caption,.muted{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px;margin-bottom:12px}
+.score strong{display:block;font-size:1.55rem}.graph{display:grid;grid-template-columns:repeat(28,minmax(0,1fr));gap:3px;height:92px;margin-top:16px;align-items:end}.bar{background:var(--accent);height:var(--height);min-height:2px;border-radius:4px 4px 0 0}.axis{display:flex;justify-content:space-between}.row{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.filter{padding:8px;border-radius:8px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font:inherit}table{width:100%;border-collapse:collapse;font-size:.9rem}th{text-align:left;color:var(--muted)}td,th{border-bottom:1px solid var(--line);padding:.55rem .25rem}td:first-child{overflow-wrap:anywhere}td:last-child,th:last-child{text-align:right}code{font-family:ui-monospace,monospace}.comparison td:not(:first-child),.comparison th:not(:first-child){text-align:right;white-space:nowrap}.comparison caption{text-align:left;color:var(--muted);margin-bottom:.4rem}summary{cursor:pointer}footer{margin-top:20px}
+:root [hidden]{display:none!important}
+.filter{width:min(100%,17rem);max-width:100%;min-height:44px;transition:width 180ms ease,border-color 180ms ease}
+.filter:focus{width:min(100%,26rem);border-color:var(--accent)}
+#filter-ui label{display:block;margin-bottom:.4rem}
+.segments{--position:0;isolation:isolate;position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:.25rem;width:min(100%,22rem);border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.segments::before{content:"";position:absolute;z-index:-1;inset-block:.25rem;inset-inline-start:.25rem;width:calc((100% - .5rem)/3);border-radius:10px;background:var(--accent);transform:translateX(calc(var(--position)*100%));transition:transform 180ms cubic-bezier(.2,.75,.3,1)}
+.segments button{border:0;background:transparent;color:var(--ink);cursor:pointer;min-height:44px;min-width:0;padding:.35rem .15rem;font:600 .875rem system-ui,sans-serif;border-radius:10px}
+.segments button[aria-pressed="true"]{color:var(--bg);font-weight:750}
+.segments button:focus-visible{outline-offset:-3px;outline-color:var(--ink)}
+.segments button[aria-pressed="true"]:focus-visible{outline-color:var(--bg)}
+@media(prefers-reduced-motion:reduce){.filter,.segments::before{transition:none}}
+@media(forced-colors:active){.segments::before{display:none}.segments button[aria-pressed="true"]{outline:2px solid Highlight;outline-offset:-4px;color:Highlight}}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:480px){.grid{gap:6px}.score{padding:10px}.score .caption{font-size:.63rem}.panel{padding:12px}.graph{gap:2px}}
+</style></head>
+<body><main><header><div class="label">OFFLINE / GIT ACTIVITY REPORT</div><h1>RepoPulse</h1>
+<p>See where a repository changes most, without sending your history anywhere.</p></header>
+<div class="grid"><section class="panel score"><strong>12</strong><span class="caption">COMMITS SCANNED</span></section>
+<section class="panel score"><strong>5</strong><span class="caption">FILES TOUCHED</span></section>
+<section class="panel score"><strong>2</strong><span class="caption">PEAK DAILY COUNT</span></section></div>
+<section class="panel"><h2>Activity snapshot</h2><p class="muted">28 days ending at the newest date in the sample.</p><div class="graph" aria-hidden="true"><div class="bar" style="--height:0%" title="2026-11-25: 0"></div><div class="bar" style="--height:0%" title="2026-11-26: 0"></div><div class="bar" style="--height:0%" title="2026-11-27: 0"></div><div class="bar" style="--height:0%" title="2026-11-28: 0"></div><div class="bar" style="--height:0%" title="2026-11-29: 0"></div><div class="bar" style="--height:0%" title="2026-11-30: 0"></div><div class="bar" style="--height:50%" title="2026-12-01: 1"></div><div class="bar" style="--height:0%" title="2026-12-02: 0"></div><div class="bar" style="--height:50%" title="2026-12-03: 1"></div><div class="bar" style="--height:0%" title="2026-12-04: 0"></div><div class="bar" style="--height:100%" title="2026-12-05: 2"></div><div class="bar" style="--height:0%" title="2026-12-06: 0"></div><div class="bar" style="--height:0%" title="2026-12-07: 0"></div><div class="bar" style="--height:50%" title="2026-12-08: 1"></div><div class="bar" style="--height:0%" title="2026-12-09: 0"></div><div class="bar" style="--height:0%" title="2026-12-10: 0"></div><div class="bar" style="--height:0%" title="2026-12-11: 0"></div><div class="bar" style="--height:50%" title="2026-12-12: 1"></div><div class="bar" style="--height:0%" title="2026-12-13: 0"></div><div class="bar" style="--height:100%" title="2026-12-14: 2"></div><div class="bar" style="--height:50%" title="2026-12-15: 1"></div><div class="bar" style="--height:0%" title="2026-12-16: 0"></div><div class="bar" style="--height:0%" title="2026-12-17: 0"></div><div class="bar" style="--height:100%" title="2026-12-18: 2"></div><div class="bar" style="--height:0%" title="2026-12-19: 0"></div><div class="bar" style="--height:0%" title="2026-12-20: 0"></div><div class="bar" style="--height:0%" title="2026-12-21: 0"></div><div class="bar" style="--height:50%" title="2026-12-22: 1"></div></div><div class="axis caption"><span>2026-11-25</span><span>2026-12-22</span></div><details><summary>Daily activity in text</summary><ul><li>2026-12-01: 1 commit</li><li>2026-12-03: 1 commit</li><li>2026-12-05: 2 commits</li><li>2026-12-08: 1 commit</li><li>2026-12-12: 1 commit</li><li>2026-12-14: 2 commits</li><li>2026-12-15: 1 commit</li><li>2026-12-18: 2 commits</li><li>2026-12-22: 1 commit</li></ul></details></section>
+<section class="panel"><h2>Frequently changed files</h2><p class="muted">Paths are included by request. Review before sharing.</p><div id="filter-ui" hidden><label for="paths">Filter shown files</label> <input class="filter" id="paths" type="search"><p id="matches" role="status" class="caption"></p></div><table id="files"><thead><tr><th scope="col">File</th><th scope="col">Commits touching it</th></tr></thead><tbody><tr><td><code>src/notes.py</code></td><td>4</td></tr><tr><td><code>src/storage.py</code></td><td>3</td></tr><tr><td><code>tests/test_notes.py</code></td><td>3</td></tr><tr><td><code>README.md</code></td><td>1</td></tr><tr><td><code>docs/quick-start.md</code></td><td>1</td></tr></tbody></table></section>
+<section class="panel"><h2>Where activity shifted</h2><p class="muted">The first 6 commits from HEAD versus the next 6, in the order Git returns them. These are commit groups, not time periods.</p><div id="trend-controls" hidden><div class="segments" role="group" aria-label="Filter activity changes"><button type="button" data-trend="all" aria-controls="activity-changes" aria-pressed="true">All</button><button type="button" data-trend="rising" aria-controls="activity-changes" aria-pressed="false">Rising</button><button type="button" data-trend="cooling" aria-controls="activity-changes" aria-pressed="false">Cooling</button></div><p id="trend-status" class="caption" role="status"></p></div><table class="comparison" id="activity-changes"><caption>Largest changes in commits touching each file</caption><thead><tr><th scope="col">File</th><th scope="col">Earlier</th><th scope="col">Recent</th><th scope="col">Change</th></tr></thead><tbody><tr data-direction="cooling"><td><code>src/notes.py</code></td><td>3</td><td>1</td><td>-2</td></tr><tr data-direction="cooling"><td><code>README.md</code></td><td>1</td><td>0</td><td>-1</td></tr><tr data-direction="rising"><td><code>docs/quick-start.md</code></td><td>0</td><td>1</td><td>+1</td></tr><tr data-direction="rising"><td><code>src/storage.py</code></td><td>1</td><td>2</td><td>+1</td></tr><tr data-direction="rising"><td><code>tests/test_notes.py</code></td><td>1</td><td>2</td><td>+1</td></tr></tbody></table></section>
+<section class="panel"><h2>Recent commits</h2><table><thead><tr><th scope="col">Commit · date</th><th scope="col">Files touched</th></tr></thead><tbody><tr><td><code>85d9d6f76e59</code> · 2026-12-22</td><td>1</td></tr><tr><td><code>543d7a07d5a0</code> · 2026-12-18</td><td>1</td></tr><tr><td><code>896af6818d47</code> · 2026-12-18</td><td>1</td></tr><tr><td><code>7291eec3321c</code> · 2026-12-15</td><td>1</td></tr><tr><td><code>2c477ea838c4</code> · 2026-12-14</td><td>1</td></tr><tr><td><code>67daa6d5c24d</code> · 2026-12-14</td><td>1</td></tr><tr><td><code>06251a624e81</code> · 2026-12-12</td><td>1</td></tr><tr><td><code>286001d2c986</code> · 2026-12-08</td><td>1</td></tr><tr><td><code>4bb97d1ea586</code> · 2026-12-05</td><td>1</td></tr><tr><td><code>365674525050</code> · 2026-12-05</td><td>1</td></tr></tbody></table></section>
+<footer class="caption">HEAD history · Non-merge commits · A file counts once per commit · No author names, messages, remotes, or source contents.</footer>
+</main><script>
+const query=document.getElementById('paths');
+const rows=[...document.querySelectorAll('#files tbody tr')];
+const status=document.getElementById('matches');
+if(query){
+  document.getElementById('filter-ui').hidden=false;
+  query.addEventListener('input',()=>{
+    const term=query.value.trim().toLowerCase();
+    let count=0;
+    for(const row of rows){
+      row.hidden=!row.cells[0].textContent.toLowerCase().includes(term);
+      if(!row.hidden)count++;
+    }
+    status.textContent=count+(count===1?' file shown':' files shown');
+  });
+}
+const trends=document.getElementById('trend-controls');
+if(trends){
+  const options=[...trends.querySelectorAll('button[data-trend]')];
+  const changes=[...document.querySelectorAll('#activity-changes tbody tr')];
+  const announcement=document.getElementById('trend-status');
+  function showTrend(selected){
+    const choice=selected.dataset.trend;
+    selected.parentElement.style.setProperty('--position',options.indexOf(selected));
+    for(const option of options)option.setAttribute('aria-pressed',String(option===selected));
+    let count=0;
+    for(const row of changes){
+      row.hidden=choice!=='all'&&row.dataset.direction!==choice;
+      if(!row.hidden)count++;
+    }
+    announcement.textContent=count?count+(count===1?' change shown':' changes shown'):'No '+choice+' changes in this sample.';
+  }
+  for(const option of options)option.addEventListener('click',()=>showTrend(option));
+  trends.hidden=false;
+  showTrend(options[0]);
+}
+</script></body></html>

@@ -1,0 +1,112 @@
+from datetime import date
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+import subprocess
+import sys
+
+from make_demo import make_demo
+from repopulse import compare_windows, git, render, scan, summarize
+
+
+class RepoPulseTests(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = Path(tmp.name)
+        self.repo = self.path / "demo"
+
+    def test_reads_root_and_limits_scan(self):
+        make_demo(self.repo)
+        rows = scan(self.repo, 200)
+        self.assertEqual(len(rows), 12)
+        self.assertEqual(rows[-1][2], {b"README.md"})
+        self.assertEqual(len(scan(self.repo, 3)), 3)
+
+    def test_summary_has_deterministic_counts(self):
+        make_demo(self.repo)
+        top, unique, timeline = summarize(scan(self.repo, 50), 2)
+        self.assertEqual(top[0], (b"src/notes.py", 4))
+        self.assertEqual(unique, 5)
+        self.assertEqual(len(timeline), 28)
+        self.assertEqual(timeline[-1][0], date(2026, 12, 22))
+        self.assertEqual(max(n for _, n in timeline), 2)
+
+    def test_empty_repository(self):
+        self.repo.mkdir()
+        self.assertEqual(git(self.repo, "init", "--template=").returncode, 0)
+        self.assertEqual(scan(self.repo, 10), [])
+        self.assertIn("no non-merge commits", render([], 10, False))
+
+    def test_wrong_folder(self):
+        with self.assertRaisesRegex(ValueError, "local Git repository"):
+            scan(self.path, 10)
+
+    def test_paths_and_commit_hashes_hidden_by_default(self):
+        data = [("a"*40, date(2026, 12, 1), {b"private-folder/invoice.txt"})]
+        page = render(data, 10, False)
+        self.assertNotIn("private-folder", page)
+        self.assertNotIn("a"*12, page)
+        self.assertIn("File 1", page)
+
+    def test_html_escapes_markup_and_marks_newlines(self):
+        data = [("a"*40, date(2026, 12, 1), {b"<img src=x>\ntrack.py"})]
+        page = render(data, 10, True)
+        self.assertNotIn("<img src=x>", page)
+        self.assertIn("&lt;img src=x&gt;␊track.py", page)
+
+    def test_control_characters_are_not_rendered_verbatim(self):
+        data = [("a"*40, date(2026, 12, 1), {b"filename\x1b[31m"})]
+        self.assertNotIn("\x1b", render(data, 10, True))
+
+    def test_comparison_uses_equal_groups_ignores_unpaired_commit(self):
+        rows = [(str(i), date(2026, 12, 22), paths) for i, paths in enumerate([
+            {b"new", b"steady"}, {b"new"}, {b"old", b"steady"}, {b"old"}, {b"unpaired"}
+        ])]
+        self.assertEqual(compare_windows(rows, 3),
+                         (2, [(b"new", 0, 2), (b"old", 2, 0)]))
+        self.assertEqual(compare_windows(rows, 1), (2, [(b"new", 0, 2)]))
+        self.assertIn("final commit in the sample is left out", render(rows, 10, False))
+
+    def test_comparison_handles_sparse_and_unchanged_groups(self):
+        row = ("a"*40, date(2026, 12, 22), {b"x"})
+        self.assertIn("At least two", render([row], 10, False))
+        self.assertIn("No file changed frequency", render([row, row], 10, False))
+
+    def test_comparison_uses_same_masked_labels_and_escapes_paths(self):
+        rows = [("a"*40, date(2026, 12, 22), {b"<test>.txt"}),
+                ("b"*40, date(2026, 12, 21), {b"old.txt"})]
+        private = render(rows, 10, False)
+        self.assertEqual(private.count("<code>File 1</code>"), 2)
+        self.assertNotIn("old.txt", private)
+        self.assertNotIn("<test>", private)
+        self.assertIn("&lt;test&gt;.txt</code></td><td>0</td><td>1</td><td>+1", render(rows, 10, True))
+
+    def test_trend_controls_are_progressively_enhanced(self):
+        rows = [("a"*40, date(2026, 12, 22), {b"up"}),
+                ("b"*40, date(2026, 12, 21), {b"down"})]
+        page = render(rows, 10, False)
+        self.assertIn('id="trend-controls" hidden', page)
+        self.assertIn('data-trend="all" aria-controls="activity-changes" aria-pressed="true"', page)
+        self.assertIn('data-direction="rising"', page)
+        self.assertIn('data-direction="cooling"', page)
+        self.assertIn('prefers-reduced-motion:reduce', page)
+        self.assertNotIn('id="trend-controls"', render([rows[0]], 10, False))
+
+    def test_cli_creates_masked_report_and_never_overwrites(self):
+        make_demo(self.repo)
+        out = self.path / "report.html"
+        command = [sys.executable, str(Path(__file__).resolve().parents[1] / "repopulse.py"),
+                   str(self.repo), "--output", str(out)]
+        subprocess.run(command, capture_output=True, check=True)
+        html = out.read_text(encoding="utf-8")
+        self.assertIn("Where activity shifted", html)
+        self.assertNotIn("src/notes.py", html)
+        retry = subprocess.run(command, capture_output=True, text=True)
+        self.assertNotEqual(retry.returncode, 0)
+        self.assertIn("Output already exists", retry.stderr)
+        self.assertEqual(out.read_text(encoding="utf-8"), html)
+
+
+if __name__ == "__main__":
+    unittest.main()
