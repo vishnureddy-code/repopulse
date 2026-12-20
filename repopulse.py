@@ -80,6 +80,44 @@ def compare_windows(commits, top):
     return width, changes[:top]
 
 
+def file_labels(commits, include_paths):
+    if include_paths:
+        return display
+    labels = {path: i for i, path in enumerate(
+        sorted({path for _, _, paths in commits for path in paths}), 1
+    )}
+    return lambda path: f"File {labels[path]}"
+
+
+def terminal_summary(commits, top, include_paths):
+    ranked, unique, timeline = summarize(commits, top)
+    names = file_labels(commits, include_paths)
+    lines = [f"Commits scanned: {len(commits)} | Files touched: {unique}"]
+    if not commits:
+        return "\n".join([*lines, "No non-merge commits in this sample."])
+    lines.append(f"28-day activity peak: {max(n for _, n in timeline)} (ending {timeline[-1][0]})")
+    if ranked:
+        lines.extend(["", "Frequently changed files (commits touching each file):"])
+        lines.extend(f"  {n:>3}  {names(path)}" for path, n in ranked)
+    else:
+        lines.append("No changed files in this sample.")
+    width, changes = compare_windows(commits, top)
+    if width:
+        lines.extend(["", f"Activity shifts (first {width} commits vs. next {width}; earlier -> recent):"])
+        if len(commits) % 2:
+            lines.append("  The final commit is omitted from this comparison.")
+        if changes:
+            lines.extend(f"  {before} -> {after} ({after - before:+d})  {names(path)}"
+                         for path, before, after in changes)
+        else:
+            lines.append("  No file changed frequency between these groups.")
+    else:
+        lines.append("At least two non-merge commits are needed to compare activity.")
+    lines.extend(["", "Paths included; review before sharing." if include_paths
+                  else "File paths hidden; review counts and dates before sharing."])
+    return "\n".join(lines)
+
+
 def comparison_html(commits, top, names):
     width, changes = compare_windows(commits, top)
     if not width:
@@ -175,8 +213,8 @@ def render(commits, top, include_paths):
     )
     dates = f'<div class="axis caption"><span>{timeline[0][0]}</span><span>{timeline[-1][0]}</span></div>' if timeline else ""
     graph_details = "".join(f"<li>{day}: {n} commit{'s' if n != 1 else ''}</li>" for day, n in timeline if n)
-    file_names = {path: i for i, path in enumerate(sorted({path for _, _, paths in commits for path in paths}), 1)}
-    names = lambda raw: escape(display(raw)) if include_paths else f"File {file_names[raw]}"
+    labels = file_labels(commits, include_paths)
+    names = lambda raw: escape(labels(raw))
     table = "".join(f"<tr><td><code>{names(path)}</code></td><td>{n}</td></tr>" for path, n in ranked)
     recent = "".join(f"<tr><td><code>{sha[:12] if include_paths else f'Commit {i}'}</code> · {day}</td><td>{len(paths)}</td></tr>" for i, (sha, day, paths) in enumerate(commits[:10], 1))
     path_note = "Paths are included by request. Review before sharing." if include_paths else "Paths are hidden by default. Use --include-paths for your own local review."
@@ -208,20 +246,27 @@ def render(commits, top, include_paths):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("repository", type=Path, help="local repository or a folder inside it")
-    p.add_argument("-o", "--output", type=Path, default=Path("repopulse.html"))
+    output = p.add_mutually_exclusive_group()
+    output.add_argument("-o", "--output", type=Path, help="write HTML (default: repopulse.html)")
+    output.add_argument("--summary", action="store_true", help="print a text summary without writing a report")
     p.add_argument("-n", "--commits", type=int, choices=range(1, 201), metavar="1–200", default=60)
     p.add_argument("--top", type=int, choices=range(1, 101), metavar="1–100", default=24)
     p.add_argument("--include-paths", action="store_true", help="show file paths; review before sharing")
     args = p.parse_args()
     try:
-        html = render(scan(args.repository.resolve(), args.commits), args.top, args.include_paths)
-        with args.output.open("x", encoding="utf-8") as report:
+        commits = scan(args.repository.resolve(), args.commits)
+        if args.summary:
+            print(terminal_summary(commits, args.top, args.include_paths))
+            return
+        destination = args.output if args.output is not None else Path("repopulse.html")
+        html = render(commits, args.top, args.include_paths)
+        with destination.open("x", encoding="utf-8") as report:
             report.write(html)
     except FileExistsError:
         p.exit(1, "Output already exists. Choose another filename with --output.\n")
     except (ValueError, OSError, subprocess.TimeoutExpired) as err:
         p.exit(1, f"RepoPulse: {err}\n")
-    print(f"Report saved: {args.output}")
+    print(f"Report saved: {destination}")
 
 if __name__ == "__main__":
     main()

@@ -16,6 +16,12 @@ Then open **overview.html** in your browser. To see the actual file paths and sh
 
 Output files are never overwritten. Choose another output name or remove the old file yourself. Use `--commits` to change the default 60-commit window (up to 200), and `--top` to change the number of ranked files (up to 100).
 
+### Check activity without generating HTML
+
+    python repopulse.py /path/to/local/repo --summary --commits 20 --top 5
+
+This prints the most-touched files and the biggest activity shifts in the terminal. It writes no files and hides paths by default. Add `--include-paths` for a local review with real filenames. The terminal summary never prints commit IDs and cannot be combined with `--output`. To try it with fictional history, run `python make_demo.py demo-repo` first and use `demo-repo` as the repository path.
+
 ## Reproduce the demo
 
     python make_demo.py demo-repo
@@ -33,4 +39,4 @@ Output files are never overwritten. Choose another output name or remove the old
 
 ## Status
 
-0.3.0 preview. See [CHANGELOG.md](CHANGELOG.md) for what changed.
+0.4.0 preview. See [CHANGELOG.md](CHANGELOG.md) for what changed.

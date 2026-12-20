@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 from make_demo import make_demo
-from repopulse import compare_windows, git, render, scan, summarize
+from repopulse import compare_windows, git, render, scan, summarize, terminal_summary
 
 
 class RepoPulseTests(unittest.TestCase):
@@ -106,6 +106,46 @@ class RepoPulseTests(unittest.TestCase):
         self.assertNotEqual(retry.returncode, 0)
         self.assertIn("Output already exists", retry.stderr)
         self.assertEqual(out.read_text(encoding="utf-8"), html)
+
+    def test_summary_cli_writes_no_report_and_shows_paths_only_on_request(self):
+        make_demo(self.repo)
+        command = [sys.executable, str(Path(__file__).resolve().parents[1] / "repopulse.py"),
+                   str(self.repo), "--summary", "--top", "2"]
+        masked = subprocess.run(command, cwd=self.path, check=True, capture_output=True, text=True).stdout
+        self.assertIn("Commits scanned: 12 | Files touched: 5", masked)
+        self.assertIn("first 6 commits vs. next 6", masked)
+        self.assertIn("File ", masked)
+        self.assertNotIn("src/notes.py", masked)
+        self.assertNotIn(scan(self.repo, 1)[0][0][:12], masked)
+        shown = subprocess.run(command + ["--include-paths"], cwd=self.path,
+                               check=True, capture_output=True, text=True).stdout
+        self.assertIn("3 -> 1 (-2)  src/notes.py", shown)
+        self.assertNotIn(scan(self.repo, 1)[0][0][:12], shown)
+        self.assertEqual(list(self.path.iterdir()), [self.repo])
+
+    def test_summary_cli_rejects_output_path(self):
+        make_demo(self.repo)
+        command = [sys.executable, str(Path(__file__).resolve().parents[1] / "repopulse.py"),
+                   str(self.repo), "--summary", "--output", "report.html"]
+        result = subprocess.run(command, cwd=self.path, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse((self.path / "report.html").exists())
+
+    def test_summary_handles_empty_and_single_commit_samples(self):
+        self.assertIn("No non-merge commits", terminal_summary([], 1, False))
+        one = [("a"*40, date(2026, 12, 22), set())]
+        summary = terminal_summary(one, 1, False)
+        self.assertIn("No changed files", summary)
+        self.assertIn("At least two", summary)
+
+    def test_summary_escapes_control_characters_and_reports_odd_window(self):
+        rows = [("a"*40, date(2026, 12, 22), {b"weird\nname\x1b.py"}),
+                ("b"*40, date(2026, 12, 21), set()),
+                ("c"*40, date(2026, 12, 20), {b"unpaired"})]
+        summary = terminal_summary(rows, 1, True)
+        self.assertIn("weird␊name�.py", summary)
+        self.assertNotIn("\x1b", summary)
+        self.assertIn("The final commit is omitted", summary)
 
 
 if __name__ == "__main__":
