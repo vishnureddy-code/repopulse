@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+- Added `--summary` for a quick terminal view of file rankings and activity shifts without writing HTML.
+- The summary keeps paths masked by default and never prints commit IDs.
+
 ## 0.3.0
 - Filter the activity comparison by All, Rising, or Cooling; the full table still works without JavaScript.
 - Added an expanding search field and a moving selection pill, with reduced-motion and keyboard support.
