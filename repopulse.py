@@ -3,6 +3,7 @@ import argparse
 from collections import Counter
 from datetime import date, timedelta
 from html import escape
+import json
 import os
 from pathlib import Path
 import re
@@ -36,6 +37,13 @@ def display(raw):
 
 def scan(repo, count):
     checked(git(repo, "rev-parse", "--git-dir"), "Choose a folder inside a local Git repository.")
+    # A shallow boundary looks like a root to diff-tree --root. Refuse to
+    # invent a change for every file in that snapshot, even if HEAD is valid.
+    shallow = checked(git(repo, "rev-parse", "--is-shallow-repository"),
+                      "Git could not determine whether this history is complete.").strip()
+    if shallow != b"false":
+        raise ValueError("Shallow Git history is not supported: use a complete local clone. "
+                         "RepoPulse will not fetch missing history.")
     if git(repo, "rev-parse", "--verify", "--quiet", "HEAD").returncode:
         return []
     raw = checked(git(repo, "log", "--no-merges", "-n", str(count),
@@ -116,6 +124,32 @@ def terminal_summary(commits, top, include_paths):
     lines.extend(["", "Paths included; review before sharing." if include_paths
                   else "File paths hidden; review counts and dates before sharing."])
     return "\n".join(lines)
+
+
+def structured_summary(commits, top, include_paths):
+    """Versioned activity data for scripts; never includes commit IDs."""
+    ranked, unique, timeline = summarize(commits, top)
+    width, changes = compare_windows(commits, top)
+    names = file_labels(commits, include_paths)
+    return {
+        "schema_version": 1,
+        "paths_included": include_paths,
+        "commits_scanned": len(commits),
+        "files_touched": unique,
+        "activity": {
+            "window_days": 28,
+            "ending_date": timeline[-1][0].isoformat() if timeline else None,
+            "peak_daily_count": max((n for _, n in timeline), default=0),
+            "days": [{"date": day.isoformat(), "commits": n} for day, n in timeline],
+        },
+        "ranked_files": [{"file": names(path), "commits": n} for path, n in ranked],
+        "activity_shifts": {
+            "commits_per_group": width,
+            "omitted_commits": len(commits) - 2 * width,
+            "files": [{"file": names(path), "earlier": before, "recent": after,
+                       "change": after - before} for path, before, after in changes],
+        },
+    }
 
 
 def comparison_html(commits, top, names):
@@ -249,12 +283,16 @@ def main():
     output = p.add_mutually_exclusive_group()
     output.add_argument("-o", "--output", type=Path, help="write HTML (default: repopulse.html)")
     output.add_argument("--summary", action="store_true", help="print a text summary without writing a report")
+    output.add_argument("--json", action="store_true", help="print a versioned JSON summary without writing a report")
     p.add_argument("-n", "--commits", type=int, choices=range(1, 201), metavar="1–200", default=60)
     p.add_argument("--top", type=int, choices=range(1, 101), metavar="1–100", default=24)
     p.add_argument("--include-paths", action="store_true", help="show file paths; review before sharing")
     args = p.parse_args()
     try:
         commits = scan(args.repository.resolve(), args.commits)
+        if args.json:
+            print(json.dumps(structured_summary(commits, args.top, args.include_paths), ensure_ascii=True, indent=2))
+            return
         if args.summary:
             print(terminal_summary(commits, args.top, args.include_paths))
             return

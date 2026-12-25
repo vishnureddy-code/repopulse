@@ -6,7 +6,7 @@
 
 ## Quick start
 
-Install Python 3.10+ and Git. Run from this repository:
+Install Python 3.10+ and Git. Use a complete local clone (not a shallow clone). Run from this repository:
 
     python repopulse.py /path/to/local/repo --output overview.html
 
@@ -21,6 +21,15 @@ Output files are never overwritten. Choose another output name or remove the old
     python repopulse.py /path/to/local/repo --summary --commits 20 --top 5
 
 This prints the most-touched files and the biggest activity shifts in the terminal. It writes no files and hides paths by default. Add `--include-paths` for a local review with real filenames. The terminal summary never prints commit IDs and cannot be combined with `--output`. To try it with fictional history, run `python make_demo.py demo-repo` first and use `demo-repo` as the repository path.
+
+### Use the data in local scripts
+
+    python make_demo.py demo-repo  # if not already created
+    python repopulse.py demo-repo --json --top 5
+
+`--json` writes a versioned JSON summary (schema version 1) to standard output only; redirect it to a file if needed (the shell controls overwriting). An empty history is a valid report with zero counts and an empty timeline. The schema provides `commits_scanned`, `files_touched`, `activity` (28 daily counts and peak), `ranked_files` (file labels and commit counts), and `activity_shifts` (equal group size, omitted commits, and earlier/recent counts with signed changes). The `paths_included` flag identifies whether real filenames are shown. Labels are consistent within a report, but masked labels are not stable across separate reports. Neither summary mode includes commit IDs. Each mode respects `--top`. Do not combine `--json` with `--summary` or `--output`.
+
+For automation, use a complete local checkout; shallow history is rejected because Git treats a shallow boundary as a root and can falsely count every file in the snapshot as changed. RepoPulse never fetches history itself. A successful JSON report exits with status 0; a history or file error exits with status 1 and writes an error to stderr (argument errors return 2). The data reports observations, not a CI quality or risk threshold.
 
 ## Reproduce the demo
 
@@ -39,4 +48,4 @@ This prints the most-touched files and the biggest activity shifts in the termin
 
 ## Status
 
-0.4.0 preview. See [CHANGELOG.md](CHANGELOG.md) for what changed.
+0.5.0 preview. See [CHANGELOG.md](CHANGELOG.md) for what changed.

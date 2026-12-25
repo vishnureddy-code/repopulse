@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+- Added versioned `--json` output for local scripts, with masked file labels, daily counts, rankings, and activity shifts.
+- Reject shallow clones to avoid counting an incomplete history boundary as a root commit; no fetching or repository changes.
+
 ## 0.4.0
 - Added `--summary` for a quick terminal view of file rankings and activity shifts without writing HTML.
 - The summary keeps paths masked by default and never prints commit IDs.
