@@ -3,10 +3,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 import subprocess
+import json
 import sys
 
 from make_demo import make_demo
-from repopulse import compare_windows, git, render, scan, summarize, terminal_summary
+from repopulse import compare_windows, git, render, scan, summarize, terminal_summary, structured_summary
 
 
 class RepoPulseTests(unittest.TestCase):
@@ -37,6 +38,26 @@ class RepoPulseTests(unittest.TestCase):
         self.assertEqual(git(self.repo, "init", "--template=").returncode, 0)
         self.assertEqual(scan(self.repo, 10), [])
         self.assertIn("no non-merge commits", render([], 10, False))
+
+    def test_shallow_history_does_not_invent_root_changes(self):
+        make_demo(self.repo)
+        shallow = self.path / "shallow"
+        subprocess.run(["git", "clone", "--quiet", "--depth=1",
+                        self.repo.as_uri(), str(shallow)], check=True, capture_output=True)
+        self.assertEqual(git(shallow, "rev-parse", "--is-shallow-repository").stdout.strip(), b"true")
+        with self.assertRaisesRegex(ValueError, "Shallow Git history"):
+            scan(shallow, 60)
+        command = [sys.executable, str(Path(__file__).resolve().parents[1] / "repopulse.py"),
+                   str(shallow), "--json"]
+        result = subprocess.run(command, cwd=self.path, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("RepoPulse will not fetch", result.stderr)
+        self.assertTrue((shallow / ".git" / "shallow").exists())
+        result = subprocess.run(command[:-1] + ["--output", "invalid.html"],
+                                cwd=self.path, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 1)
+        self.assertFalse((self.path / "invalid.html").exists())
 
     def test_wrong_folder(self):
         with self.assertRaisesRegex(ValueError, "local Git repository"):
@@ -146,6 +167,62 @@ class RepoPulseTests(unittest.TestCase):
         self.assertIn("weird␊name�.py", summary)
         self.assertNotIn("\x1b", summary)
         self.assertIn("The final commit is omitted", summary)
+
+
+    def test_structured_summary_fictional_counts_and_masking(self):
+        make_demo(self.repo)
+        data = scan(self.repo, 60)
+        report = structured_summary(data, 2, False)
+        self.assertEqual(report["schema_version"], 1)
+        self.assertFalse(report["paths_included"])
+        self.assertEqual(report["commits_scanned"], 12)
+        self.assertEqual(report["files_touched"], 5)
+        self.assertEqual(report["activity"]["peak_daily_count"], 2)
+        self.assertEqual(len(report["activity"]["days"]), 28)
+        self.assertEqual(report["activity"]["ending_date"], "2026-12-22")
+        self.assertEqual(sum(day["commits"] for day in report["activity"]["days"]), 12)
+        self.assertEqual(len(report["ranked_files"]), 2)
+        self.assertEqual(report["ranked_files"][0]["commits"], 4)
+        self.assertEqual(report["activity_shifts"]["commits_per_group"], 6)
+        labels = report["ranked_files"][0]["file"]
+        cooling = next(row for row in report["activity_shifts"]["files"] if row["file"] == labels)
+        self.assertEqual((cooling["earlier"], cooling["recent"], cooling["change"]), (3, 1, -2))
+        serialized = json.dumps(report)
+        self.assertNotIn("src/notes.py", serialized)
+        for sha, _, _ in data:
+            self.assertNotIn(sha[:12], serialized)
+
+    def test_structured_summary_empty_and_odd_samples(self):
+        empty = structured_summary([], 3, False)
+        self.assertEqual(empty["activity"]["days"], [])
+        self.assertIsNone(empty["activity"]["ending_date"])
+        self.assertEqual(empty["activity"]["peak_daily_count"], 0)
+        self.assertEqual(empty["activity_shifts"]["omitted_commits"], 0)
+        rows = [("a"*40, date(2026, 12, 22), {b"odd\npath\x1b.py"}),
+                ("b"*40, date(2026, 12, 20), set()),
+                ("c"*40, date(2026, 12, 19), {b"unpaired"})]
+        report = structured_summary(rows, 3, True)
+        self.assertEqual(report["activity_shifts"]["omitted_commits"], 1)
+        self.assertTrue(report["paths_included"])
+        self.assertEqual(report["activity_shifts"]["files"], [
+            {"file": "odd␊path�.py", "earlier": 0, "recent": 1, "change": 1}])
+
+    def test_json_cli_is_parseable_and_writes_no_file(self):
+        make_demo(self.repo)
+        command = [sys.executable, str(Path(__file__).resolve().parents[1] / "repopulse.py"),
+                   str(self.repo), "--json", "--top", "1"]
+        result = subprocess.run(command, cwd=self.path, check=True, capture_output=True, text=True)
+        self.assertEqual(result.stderr, "")
+        self.assertEqual(len(json.loads(result.stdout)["ranked_files"]), 1)
+        shown = subprocess.run(command + ["--include-paths"], cwd=self.path,
+                               check=True, capture_output=True, text=True)
+        self.assertEqual(json.loads(shown.stdout)["ranked_files"][0]["file"], "src/notes.py")
+        self.assertEqual(list(self.path.iterdir()), [self.repo])
+        for conflict in (["--summary"], ["--output", "report.html"]):
+            failed = subprocess.run(command + conflict, cwd=self.path, capture_output=True, text=True)
+            self.assertEqual(failed.returncode, 2)
+            self.assertEqual(failed.stdout, "")
+        self.assertEqual(list(self.path.iterdir()), [self.repo])
 
 
 if __name__ == "__main__":
